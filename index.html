@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QuizWala- Gk Question</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap');
+
+        :root {
+            --primary: #6c5ce7;
+            --accent: #00cec9;
+            --success: #00b894;
+            --danger: #ff7675;
+            --bg: #0f0c29;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(to bottom, #24243e, #302b63, #0f0c29);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            color: white;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* --- MASTER'S STYLE LOADING SCREEN --- */
+        #loading-screen {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--bg);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 10000;
+            transition: opacity 0.5s ease;
+        }
+
+        .loader {
+            width: 80px;
+            height: 80px;
+            border: 5px solid rgba(255, 255, 255, 0.1);
+            border-top: 5px solid var(--accent);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            filter: drop-shadow(0 0 15px var(--accent));
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            margin-top: 20px;
+            letter-spacing: 3px;
+            font-weight: 600;
+            text-transform: uppercase;
+            background: linear-gradient(to right, #a29bfe, #00cec9);
+            -webkit-background-clip: text;
+            -webkit-fill-color: transparent;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        /* --- APP UI --- */
+        .app-container {
+            width: 100%;
+            max-width: 420px;
+            padding: 20px;
+            display: none; /* Initially hidden */
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        header { text-align: center; }
+        h1 {
+            font-size: 2.2rem;
+            margin: 0;
+            background: linear-gradient(to right, #a29bfe, #00cec9);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 700;
+        }
+
+        .score-box {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 8px 20px;
+            border-radius: 20px;
+            display: inline-block;
+            margin-top: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .fact-card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            padding: 20px;
+            border-radius: 24px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .option-btn {
+            width: 100%;
+            padding: 18px;
+            margin-bottom: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 18px;
+            background: rgba(255, 255, 255, 0.08);
+            color: white;
+            font-size: 1rem;
+            text-align: left;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .option-btn:hover { background: rgba(255, 255, 255, 0.15); transform: translateY(-3px); border-color: var(--accent); }
+
+        /* --- POPUP --- */
+        .popup-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            backdrop-filter: blur(10px);
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+        }
+
+        .popup-content {
+            background: #1e1e2e;
+            padding: 40px 30px;
+            border-radius: 35px;
+            text-align: center;
+            width: 80%;
+            max-width: 320px;
+            border: 1px solid rgba(255,255,255,0.1);
+            animation: bounceIn 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+
+        @keyframes bounceIn {
+            0% { transform: scale(0.3); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .btn-next {
+            background: linear-gradient(45deg, var(--primary), #8e44ad);
+            color: white;
+            border: none;
+            padding: 15px;
+            border-radius: 15px;
+            font-size: 1.1rem;
+            width: 100%;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+
+<div id="loading-screen">
+    <div class="loader"></div>
+    <div class="loading-text">Loading The App</div>
+</div>
+
+<div class="app-container" id="main-app">
+    <header>
+        <h1>📚 QuizWala 📚</h1>
+        <div class="score-box" id="score-display">Points: 0</div>
+    </header>
+
+    <div class="fact-card">
+        <strong style="color:var(--accent)">💡 Quick Fact</strong>
+        <p id="fact-text">Shuffling questions for you...</p>
+    </div>
+
+    <div class="quiz-card">
+        <div id="question-text" style="font-size: 1.2rem; font-weight: 600; margin-bottom: 20px;"></div>
+        <div id="options-container"></div>
+    </div>
+</div>
+
+<div class="popup-overlay" id="popup">
+    <div class="popup-content">
+        <div id="popup-icon" style="font-size: 70px;"></div>
+        <h2 id="popup-title"></h2>
+        <p id="popup-msg"></p>
+        <button class="btn-next" onclick="nextQuestion()">Continue ➔</button>
+    </div>
+</div>
+
+<script>
+    // 1. Data Block (Aap yahan apne 100 sawal add kar sakte hain)
+    const quizData = [
+    { q: "Human body mein kitni bones hoti hain?", options: ["206", "208", "210", "195"], correct: 0 },
+    { q: "Duniya ka sabse uncha pahad kaunsa hai?", options: ["K2", "Mount Everest", "Lhotse", "Makalu"], correct: 1 },
+    { q: "Computer ka brain kise kaha jata hai?", options: ["RAM", "Hard Disk", "CPU", "Monitor"], correct: 2 },
+    { q: "Cricket World Cup 2023 kis desh ne jeeta?", options: ["India", "England", "Australia", "South Africa"], correct: 2 },
+    { q: "Isme se kaunsa planet 'Red Planet' kehlata hai?", options: ["Venus", "Mars", "Jupiter", "Saturn"], correct: 1 },
+    { q: "YouTube kab start hua tha?", options: ["2004", "2005", "2006", "2007"], correct: 1 },
+    { q: "Free Fire game kis country ka hai?", options: ["India", "Vietnam", "China", "USA"], correct: 1 },
+    { q: "India ki capital kya hai?", options: ["Mumbai", "Kolkata", "New Delhi", "Chennai"], correct: 2 },
+    { q: "Kaunsa animal khade hokar sota hai?", options: ["Horse", "Dog", "Cat", "Lion"], correct: 0 },
+    { q: "Ek hafte mein kitne din hote hain?", options: ["5", "6", "7", "8"], correct: 2 },
+    { q: "Facebook ka naya naam kya hai?", options: ["X", "Meta", "Alpha", "Connect"], correct: 1 },
+    { q: "Bitcoin kya hai?", options: ["Currency", "Cryptocurrency", "Stock", "Bank"], correct: 1 },
+    { q: "iPhone kis company ka product hai?", options: ["Samsung", "Google", "Apple", "Microsoft"], correct: 2 },
+    { q: "Duniya ka sabse bada ocean kaunsa hai?", options: ["Atlantic", "Indian", "Pacific", "Arctic"], correct: 2 },
+    { q: "Zero (0) ka avishkar kis desh mein hua?", options: ["China", "India", "Egypt", "Greece"], correct: 1 },
+    { q: "PUBG ka naya naam India mein kya hai?", options: ["Free Fire", "BGMI", "Call of Duty", "Apex"], correct: 1 },
+    { q: "Sabse tez daudne wala janwar?", options: ["Tiger", "Horse", "Cheetah", "Lion"], correct: 2 },
+    { q: "Electricity ka avishkar kisne kiya?", options: ["Newton", "Einstein", "Benjamin Franklin", "Tesla"], correct: 2 },
+    { q: "Solar system mein kitne planets hain?", options: ["7", "8", "9", "10"], correct: 1 },
+    { q: "Google ke CEO kaun hain?", options: ["Satya Nadella", "Elon Musk", "Sundar Pichai", "Mark Zuckerberg"], correct: 2 },
+    { q: "Duniya ki sabse lambi nadi (River)?", options: ["Amazon", "Nile", "Ganga", "Mississippi"], correct: 1 },
+    { q: "ISRO ka headquarter kahan hai?", options: ["Delhi", "Mumbai", "Bengaluru", "Chennai"], correct: 2 },
+    { q: "Human heart 1 minute mein kitni baar dhadakta hai?", options: ["60", "72", "80", "90"], correct: 1 },
+    { q: "Instagram par sabse zyada followers kiske hain?", options: ["Messi", "Ronaldo", "Selena Gomez", "Kylie Jenner"], correct: 1 },
+    { q: "GTA 5 game kis company ne banaya hai?", options: ["Ubisoft", "EA Sports", "Rockstar Games", "Activision"], correct: 2 },
+    { q: "National Fruit of India?", options: ["Apple", "Banana", "Mango", "Orange"], correct: 2 },
+    { q: "Paani ka formula kya hai?", options: ["CO2", "H2O", "O2", "NaCl"], correct: 1 },
+    { q: "Light ki speed kitni hoti hai?", options: ["2L km/s", "3L km/s", "4L km/s", "1L km/s"], correct: 1 },
+    { q: "Titanic jahaz kab duba tha?", options: ["1910", "1912", "1915", "1920"], correct: 1 },
+    { q: "Spider-Man ka asli naam kya hai?", options: ["Bruce Wayne", "Peter Parker", "Tony Stark", "Clark Kent"], correct: 1 },
+    { q: "Sabse chhota desh (Country) kaunsa hai?", options: ["Monaco", "Maldives", "Vatican City", "Malta"], correct: 2 },
+    { q: "India kab azad hua tha?", options: ["1945", "1947", "1950", "1952"], correct: 1 },
+    { q: "Braille script kiske liye hoti hai?", options: ["Deaf", "Blind", "Lame", "Dumb"], correct: 1 },
+    { q: "Vitamin C ka sabse achha source?", options: ["Milk", "Apple", "Orange/Lemon", "Meat"], correct: 2 },
+    { q: "Earth apni axis par ek chakkar kitne der mein lagati hai?", options: ["12 hours", "24 hours", "48 hours", "1 hour"], correct: 1 },
+    { q: "Chand par kadam rakhne wala pehla insaan?", options: ["Elon Musk", "Neil Armstrong", "Yuri Gagarin", "Rakesh Sharma"], correct: 1 },
+    { q: "Duniya ki sabse badi wall kahan hai?", options: ["India", "USA", "China", "Russia"], correct: 2 },
+    { q: "Iron Man ka suit kisne banaya?", options: ["Bruce Banner", "Tony Stark", "Steve Rogers", "Thor"], correct: 1 },
+    { q: "Kaunsa parinda (Bird) piche ki taraf udd sakta hai?", options: ["Parrot", "Eagle", "Hummingbird", "Owl"], correct: 2 },
+    { q: "Olympic games har kitne saal baad hote hain?", options: ["2", "4", "5", "6"], correct: 1 },
+    { q: "Duniya ki sabse mehngi car company?", options: ["BMW", "Ferrari", "Rolls Royce", "Bugatti"], correct: 3 },
+    { q: "Chess board mein kitne squares hote hain?", options: ["60", "64", "70", "74"], correct: 1 },
+    { q: "National Anthem kisne likha?", options: ["Gandhi", "Tagore", "Nehru", "Azad"], correct: 1 },
+    { q: "Pencil ke andar ka black material kya hota hai?", options: ["Coal", "Graphite", "Iron", "Lead"], correct: 1 },
+    { q: "Kaunsa state 'Tea' ke liye famous hai?", options: ["Punjab", "Assam", "Bihar", "Gujarat"], correct: 1 },
+    { q: "Duniya ka sabse bada jungle?", options: ["Amazon", "Sundarbans", "Congo", "Taiga"], correct: 0 },
+    { q: "Padhne wala paper kis ped se banta hai?", options: ["Mango", "Bamboo", "Neem", "Peepal"], correct: 1 },
+    { q: "Sabse zyada oxygen dene wala ped?", options: ["Neem", "Peepal", "Banyan", "Mango"], correct: 1 },
+    { q: "Human body ka normal temperature?", options: ["37°C", "98°C", "45°C", "30°C"], correct: 0 },
+    { q: "Internet ka malik kaun hai?", options: ["Google", "Vint Cerf", "Koi nahi", "USA"], correct: 2 },
+    { q: "Narendra Modi India ke kaunse number ke PM hain?", options: ["10th", "12th", "14th", "15th"], correct: 2 },
+    { q: "Sabse kathor (Hardest) substance?", options: ["Gold", "Iron", "Diamond", "Stone"], correct: 2 },
+    { q: "World Environment Day kab hota hai?", options: ["5 June", "10 July", "15 Aug", "1 Jan"], correct: 0 },
+    { q: "Microsoft kisne start kiya?", options: ["Steve Jobs", "Bill Gates", "Jeff Bezos", "Mark"], correct: 1 },
+    { q: "Duniya ka sabse bada statue?", options: ["Liberty", "Unity (India)", "Buddha", "Christ"], correct: 1 },
+    { q: "Kaunsa desh kabhi ghulam nahi hua?", options: ["India", "Nepal", "China", "USA"], correct: 1 },
+    { q: "Blue Whale ka weight kitna hota hai?", options: ["10 hathi", "20 hathi", "30 hathi", "40 hathi"], correct: 2 },
+    { q: "Plastic ko sadne mein kitne saal lagte hain?", options: ["100", "200", "450+", "1000"], correct: 2 },
+    { q: "Kaunsa janwar kabhi pani nahi peeta?", options: ["Camel", "Kangaroo Rat", "Rat", "Snake"], correct: 1 },
+    { q: "India mein sabse pehle surya kahan nikalta hai?", options: ["Assam", "Arunachal Pradesh", "Gujarat", "Bihar"], correct: 1 },
+    { q: "Cricket ka bhagwan kise kehte hain?", options: ["Kohli", "Dhoni", "Sachin", "Rohit"], correct: 2 },
+    { q: "Sabse zyada population wala desh?", options: ["China", "India", "USA", "Russia"], correct: 1 },
+    { q: "NASA kis desh ki agency hai?", options: ["India", "Russia", "USA", "Japan"], correct: 2 },
+    { q: "Earth par kitna percent pani hai?", options: ["50%", "71%", "80%", "90%"], correct: 1 },
+    { q: "Kaunsa desh 'Land of Rising Sun' kehlata hai?", options: ["China", "Japan", "Norway", "India"], correct: 1 },
+    { q: "India ka National Bird?", options: ["Parrot", "Peacock", "Eagle", "Crow"], correct: 1 },
+    { q: "Sabse bada mammal?", options: ["Elephant", "Blue Whale", "Giraffe", "Shark"], correct: 1 },
+    { q: "Human body ka sabse bada organ?", options: ["Liver", "Heart", "Skin", "Brain"], correct: 2 },
+    { q: "Twitter ka naya logo kya hai?", options: ["Bird", "X", "T", "Circle"], correct: 1 },
+    { q: "ChatGpt kis company ne banaya?", options: ["Google", "Microsoft", "OpenAI", "Meta"], correct: 2 },
+    { q: "Sabse zyada dhoodh dene wala desh?", options: ["India", "USA", "Denmark", "China"], correct: 0 },
+    { q: "Kangaroo kis desh ka symbol hai?", options: ["India", "Australia", "USA", "Africa"], correct: 1 },
+    { q: "Ganga nadi kahan se nikalti hai?", options: ["Himalaya", "Gangotri", "Yamunotri", "Manas"], correct: 1 },
+    { q: "Pink City kise kehte hain?", options: ["Jaipur", "Udaipur", "Delhi", "Mumbai"], correct: 0 },
+    { q: "Duniya ki sabse purani language?", options: ["Hindi", "English", "Sanskrit", "Latin"], correct: 2 },
+    { q: "Kaunsa phool 12 saal mein ek baar khilta hai?", options: ["Rose", "Neelkurinji", "Lotus", "Sun"], correct: 1 },
+    { q: "Ek saal mein kitne minutes hote hain?", options: ["525600", "400000", "600000", "100000"], correct: 0 },
+    { q: "Sabse mehnga metal?", options: ["Gold", "Platinum", "Rhodium", "Silver"], correct: 2 },
+    { q: "India ka National Game kaunsa hai?", options: ["Cricket", "Hockey", "Kabaddi", "Football"], correct: 1 },
+    { q: "Atmosphere mein sabse zyada kaunsi gas hai?", options: ["Oxygen", "Carbon", "Nitrogen", "Hydrogen"], correct: 2 },
+    { q: "Kaunsa janwar 3 saal tak sota hai?", options: ["Bear", "Snail", "Frog", "Snake"], correct: 1 },
+    { q: "Sabse zyada bache paida karne wala janwar?", options: ["Rabbit", "Rat", "Fish", "Hamster"], correct: 0 },
+    { q: "Duniya ka sabse khtarnak zeher?", options: ["Cyanide", "Polonium", "Snake venom", "Mercury"], correct: 1 },
+    { q: "Sabse bade dant wala janwar?", options: ["Elephant", "Walrus", "Hippo", "Boar"], correct: 0 },
+    { q: "Mobile ka use sabse zyada kahan hota hai?", options: ["Gaming", "Calling", "Social Media", "Study"], correct: 2 },
+    { q: "Sabse budhiman janwar?", options: ["Dog", "Chimpanzee", "Dolphin", "Monkey"], correct: 1 },
+    { q: "Aisa phal jisme kida nahi lagta?", options: ["Apple", "Mango", "Banana", "Guava"], correct: 2 },
+    { q: "Sabse zyada sona (Gold) kahan nikalta hai?", options: ["India", "China", "South Africa", "Russia"], correct: 2 },
+    { q: "Kaunsa phool hamesha suraj ki taraf dekhta hai?", options: ["Rose", "Sunflower", "Lotus", "Lily"], correct: 1 },
+    { q: "Earth ka twin planet?", options: ["Mars", "Venus", "Jupiter", "Saturn"], correct: 1 },
+    { q: "Sabse tez udne wala pakshi?", options: ["Eagle", "Peregrine Falcon", "Parrot", "Pigeon"], correct: 1 },
+    { q: "Duniya mein kitne mahadip (Continents) hain?", options: ["5", "6", "7", "8"], correct: 2 },
+    { q: "Sabse bada fruit?", options: ["Watermelon", "Jackfruit", "Pumpkin", "Papaya"], correct: 1 },
+    { q: "Brain mein kitna percent pani hota hai?", options: ["50%", "75%", "90%", "60%"], correct: 1 },
+    { q: "Vaccum mein sound travel kar sakta hai?", options: ["Yes", "No", "Maybe", "Don't know"], correct: 1 },
+    { q: "Sabse pehla smartphone kisne banaya?", options: ["Apple", "IBM", "Nokia", "Samsung"], correct: 1 },
+    { q: "Diamond City of India?", options: ["Surat", "Mumbai", "Jaipur", "Lucknow"], correct: 0 },
+    { q: "Kaunsa janwar jeebh se apna kaan saaf karta hai?", options: ["Giraffe", "Elephant", "Camel", "Cow"], correct: 0 },
+    { q: "India ka sabse bada state?", options: ["UP", "Maharashtra", "Rajasthan", "MP"], correct: 2 },
+    { q: "Is app ko kisne banaya?", options: ["AI", "A 16-yo Developer", "Google", "Microsoft"], correct: 1 }
+];
+
+
+    let currentIndex = 0;
+    let score = 0;
+
+    // --- Loading Screen Logic ---
+    window.addEventListener('load', () => {
+        setTimeout(() => {
+            const loader = document.getElementById('loading-screen');
+            loader.style.opacity = '0';
+            setTimeout(() => {
+                loader.style.display = 'none';
+                document.getElementById('main-app').style.display = 'flex';
+                initQuiz();
+            }, 500);
+        }, 2500); // 2.5 seconds loading time
+    });
+
+    // --- Shuffle Logic ---
+    function shuffle(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
+        }
+    }
+
+    function initQuiz() {
+        if (currentIndex === 0) shuffle(quizData);
+        
+        const q = quizData[currentIndex];
+        document.getElementById('question-text').innerText = q.q;
+        
+        const container = document.getElementById('options-container');
+        container.innerHTML = ""; 
+
+        q.options.forEach((opt, index) => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.innerText = opt;
+            btn.onclick = () => checkAnswer(index);
+            container.appendChild(btn);
+        });
+    }
+
+    function checkAnswer(selected) {
+        const correct = quizData[currentIndex].correct;
+        const popup = document.getElementById('popup');
+        const icon = document.getElementById('popup-icon');
+        const title = document.getElementById('popup-title');
+
+        if(selected === correct) {
+            score += 10;
+            icon.innerHTML = "🌟";
+            title.innerText = "Fantastic!";
+            title.style.color = "var(--success)";
+            document.getElementById('score-display').innerText = `Points: ${score}`;
+        } else {
+            icon.innerHTML = "❌";
+            title.innerText = "Wrong!";
+            title.style.color = "var(--danger)";
+        }
+        popup.style.display = 'flex';
+    }
+
+    function nextQuestion() {
+        document.getElementById('popup').style.display = 'none';
+        currentIndex++;
+        if(currentIndex < quizData.length) {
+            initQuiz();
+        } else {
+            alert("Master Quiz Completed!");
+            location.reload(); // Restart from loading screen
+        }
+    }
+</script>
+</body>
+</html>
